@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShipCheck — Catch Launch-Blocking Website Defects Before You Ship</title>
+  <meta name="description" content="Pre-launch technical audit & ready-to-paste fix pack for SaaS and indie launches. Catch accidental noindex, broken OG cards, dead CTA links, and missing security headers in minutes.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ShipCheck — Catch Launch-Blocking Defects Before You Ship">
+  <meta property="og:description" content="Personalized 5-page pre-launch audit + copy-paste fix pack ($49) or zero-dependency Node.js CLI ($19).">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #111827;
+      --surface-2: #182338;
+      --border: #24324a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --green: #10b981;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top center, #111c33 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 80px; }
+    nav {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 24px; border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+    .logo { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+    .nav-links { display: flex; gap: 18px; align-items: center; font-size: 14px; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-weight: 600; }
+    .nav-links a:hover { color: var(--text); }
+    .hero { text-align: center; padding: 64px 0 44px; }
+    .pill {
+      display: inline-block; background: rgba(56,189,248,.12); color: #7dd3fc;
+      border: 1px solid rgba(56,189,248,.32); border-radius: 999px;
+      padding: 5px 14px; font-size: 12.5px; font-weight: 700; letter-spacing: 0.03em; margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 52px); line-height: 1.12; letter-spacing: -0.03em;
+      margin: 0 auto 18px; max-width: 780px;
+    }
+    .sub {
+      font-size: 18px; color: var(--muted); max-width: 640px; margin: 0 auto 30px;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 13px 22px; border-radius: 10px; font-weight: 700; font-size: 15px;
+      text-decoration: none; cursor: pointer; border: 1px solid transparent; transition: transform .12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #050a14; }
+    .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .checks-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px; margin: 44px 0;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 16px; }
+    .card p { margin: 0; font-size: 14px; color: var(--muted); }
+    .sample-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 24px; margin: 36px 0;
+    }
+    .sample-tag { font-size: 11px; font-weight: 800; color: #fca5a5; background: rgba(239,68,68,.18); border: 1px solid rgba(239,68,68,.4); padding: 3px 8px; border-radius: 6px; }
+    pre {
+      background: #050811; border: 1px solid var(--border); border-radius: 8px;
+      padding: 14px; overflow-x: auto; font-size: 13px; color: #e2e8f0;
+    }
+    .pricing-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px; margin: 48px 0;
+    }
+    .price-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 28px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .price-card.featured {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56,189,248,.25), 0 18px 40px rgba(0,0,0,.35);
+    }
+    .price-num { font-size: 42px; font-weight: 800; letter-spacing: -0.03em; margin: 10px 0 4px; }
+    .price-sub { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+    ul.features { list-style: none; padding: 0; margin: 0 0 24px; }
+    ul.features li { padding: 6px 0; font-size: 14px; color: #cbd5e1; }
+    ul.features li::before { content: "✓ "; color: var(--green); font-weight: 800; }
+    .pay-stack { display: flex; flex-direction: column; gap: 8px; }
+    .disclosure {
+      margin-top: 40px; font-size: 13px; color: var(--muted);
+      border-top: 1px solid var(--border); padding-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <div class="logo"><span class="dot"></span> ShipCheck</div>
+      <div class="nav-links">
+        <a href="#checks">What It Catches</a>
+        <a href="./sample-report.html">Live Sample Report</a>
+        <a href="#pricing">Pricing</a>
+      </div>
+    </nav>
+
+    <section class="hero">
+      <span class="pill">BUILT FOR FOUNDERS LAUNCHING WITHIN 48 HOURS</span>
+      <h1>Don't launch to Product Hunt, Reddit, or X with a broken site.</h1>
+      <p class="sub">
+        ShipCheck catches accidental <code>noindex</code> tags, broken <code>og:image</code> cards, dead CTA links, and missing security headers — and gives you exact copy-paste fixes in minutes.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#pricing">Get Express Audit ($49)</a>
+        <a class="btn btn-secondary" href="./sample-report.html">View Interactive Sample Report</a>
+      </div>
+    </section>
+
+    <section id="checks" class="checks-grid">
+      <div class="card">
+        <h3>Accidental Search Exclusion</h3>
+        <p>Detects staging <code>noindex</code> meta tags, <code>X-Robots-Tag</code> headers, and <code>robots.txt Disallow: /</code> left in production.</p>
+      </div>
+      <div class="card">
+        <h3>Broken Social Launch Cards</h3>
+        <p>Validates OpenGraph &amp; Twitter Card tags and runs live HTTP checks on your <code>og:image</code> URL so your launch link renders cleanly.</p>
+      </div>
+      <div class="card">
+        <h3>Dead CTAs &amp; Placeholder Links</h3>
+        <p>Flags 404/5xx links and leftover <code>localhost</code> or <code>example.com</code> URLs before cold traffic clicks them.</p>
+      </div>
+      <div class="card">
+        <h3>Canonical, Title &amp; Meta Hygiene</h3>
+        <p>Verifies canonical URLs, search titles, meta descriptions, viewport tags, favicons, and <code>sitemap.xml</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Baseline Security Headers</h3>
+        <p>Checks HTTPS redirects, HSTS, <code>X-Content-Type-Options</code>, <code>X-Frame-Options</code>, and <code>Referrer-Policy</code> with drop-in config fixes.</p>
+      </div>
+      <div class="card">
+        <h3>Copy-Paste Fixes + Verification</h3>
+        <p>Every single finding includes detected evidence, business impact, exact code fix, estimated fix time, and a verification command.</p>
+      </div>
+    </section>
+
+    <section class="sample-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <strong>Example Finding Output</strong>
+        <span class="sample-tag">BLOCKER • Est. Fix: 2 min</span>
+      </div>
+      <p style="margin:0 0 10px;color:#cbd5e1;"><strong>Accidental search engine exclusion (noindex detected)</strong></p>
+      <pre><code>Detected: &lt;meta name="robots" content="noindex, nofollow"&gt;
+Fix:      &lt;meta name="robots" content="index, follow"&gt;
+Verify:   curl -i https://yourdomain.com | grep -i noindex</code></pre>
+    </section>
+
+    <section id="pricing" class="pricing-grid">
+      <div class="price-card featured">
+        <div>
+          <span class="pill" style="margin-bottom:8px;">FASTEST PATH TO LAUNCH</span>
+          <h2 style="margin:6px 0 0;">ShipCheck Express</h2>
+          <div class="price-num">$49</div>
+          <div class="price-sub">One-time • Delivered within 60 minutes</div>
+          <ul class="features">
+            <li>Personalized pre-launch audit (up to 5 public pages)</li>
+            <li>Manually verified launch-blocking defects</li>
+            <li>Standalone interactive HTML report (with Copy Fix buttons)</li>
+            <li>Developer-ready Markdown Fix Pack (GitHub / Linear ready)</li>
+            <li>No subscription, no account creation required</li>
+          </ul>
+        </div>
+        <div class="pay-stack">
+          <a class="btn btn-primary" id="stripe-express-link" href="https://buy.stripe.com/dRmdR98f2dVD5SP7nyasg00" target="_blank" rel="noopener">Pay $49 with Stripe</a>
+        </div>
+      </div>
+
+      <div class="price-card">
+        <div>
+          <span class="pill" style="background:rgba(255,255,255,.06);color:#cbd5e1;border-color:var(--border);margin-bottom:8px;">FOR DEVELOPERS &amp; AGENCIES</span>
+          <h2 style="margin:6px 0 0;">ShipCheck CLI</h2>
+          <div class="price-num">$19</div>
+          <div class="price-sub">One-time license • Unlimited projects</div>
+          <ul class="features">
+            <li>Zero-dependency Node.js 18+ CLI (full source included)</li>
+            <li>Audit unlimited staging &amp; production URLs locally</li>
+            <li>Generates HTML, Markdown, and JSON reports</li>
+            <li>CI launch gate mode (<code>--ci</code> exits code 2 on blockers)</li>
+            <li>MIT / Commercial license for personal &amp; client sites</li>
+          </ul>
+        </div>
+        <div class="pay-stack">
+          <a class="btn btn-primary" id="stripe-cli-link" href="https://buy.stripe.com/aFa4gz66U8Bj1Cz23easg01" target="_blank" rel="noopener">Buy CLI ($19) with Stripe</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="disclosure">
+      <strong>Scope &amp; Methodology Disclosure:</strong> ShipCheck performs static HTTP and HTML launch-readiness checks with bounded link verification. It does not execute client-side JavaScript (SPA hydration), perform full WCAG accessibility audits, or substitute for a penetration test or comprehensive security audit.
+    </section>
+  </div>
+</body>
+</html>

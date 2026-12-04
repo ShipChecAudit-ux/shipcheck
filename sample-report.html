@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShipCheck Launch Audit — https://example.com/</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #111827;
+      --surface-2: #182235;
+      --border: #263248;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --blocker: #ef4444;
+      --high: #f97316;
+      --medium: #eab308;
+      --info: #60a5fa;
+      --pass: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 28px 18px 64px;
+    }
+    .container { max-width: 1020px; margin: 0 auto; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+    }
+    .brand { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: inline-block; }
+    .timestamp { color: var(--muted); font-size: 13px; }
+    .hero {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 24px; display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 720px) { .hero { grid-template-columns: 1fr; } }
+    .target-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .target-url { font-size: 22px; font-weight: 700; word-break: break-all; margin: 4px 0 12px; }
+    .verdict-pill {
+      display: inline-block; padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 13px; letter-spacing: 0.04em;
+    }
+    .verdict-blocked { background: rgba(239,68,68,.16); color: #fca5a5; border: 1px solid rgba(239,68,68,.45); }
+    .verdict-warn { background: rgba(245,158,11,.16); color: #fcd34d; border: 1px solid rgba(245,158,11,.45); }
+    .verdict-pass { background: rgba(16,185,129,.16); color: #6ee7b7; border: 1px solid rgba(16,185,129,.45); }
+    .score-box {
+      text-align: center; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px 24px; min-width: 145px;
+    }
+    .score-num { font-size: 42px; font-weight: 800; line-height: 1; color: #ef4444; }
+    .score-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 22px;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-val { font-size: 26px; font-weight: 800; margin-top: 4px; }
+    .c-blocker { color: var(--blocker); }
+    .c-high { color: var(--high); }
+    .c-medium { color: var(--medium); }
+    .c-info { color: var(--info); }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; margin-bottom: 22px;
+    }
+    .panel h2 { margin: 0 0 14px; font-size: 17px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .filter-btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 600;
+    }
+    .filter-btn.active { background: var(--accent); color: #06121f; border-color: var(--accent); }
+    .finding-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; margin-bottom: 14px;
+    }
+    .finding-card.hidden { display: none; }
+    .finding-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .finding-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 6px; letter-spacing: 0.04em; }
+    .sev-blocker { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
+    .sev-high { background: rgba(249,115,22,.2); color: #fdba74; border: 1px solid rgba(249,115,22,.4); }
+    .sev-medium { background: rgba(234,179,8,.18); color: #fde047; border: 1px solid rgba(234,179,8,.35); }
+    .sev-info { background: rgba(96,165,250,.18); color: #93c5fd; border: 1px solid rgba(96,165,250,.35); }
+    .cat-badge { background: rgba(255,255,255,.06); color: var(--muted); border: 1px solid var(--border); }
+    .finding-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); }
+    .finding-meta { font-size: 12px; color: var(--muted); display: flex; gap: 14px; }
+    .finding-title { margin: 4px 0 6px; font-size: 17px; }
+    .finding-url { font-size: 12px; color: var(--muted); margin-bottom: 14px; word-break: break-all; }
+    .finding-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    @media (max-width: 720px) { .finding-grid { grid-template-columns: 1fr; } }
+    .block-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
+    .code-box {
+      margin: 0; background: #070b13; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; overflow-x: auto; font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #e5e7eb; white-space: pre-wrap; word-break: break-word;
+    }
+    .impact-text, .verify-text { margin: 0; font-size: 14px; color: #d1d5db; }
+    .fix-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .copy-btn {
+      background: rgba(56,189,248,.14); color: #7dd3fc; border: 1px solid rgba(56,189,248,.4);
+      padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(56,189,248,.25); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .status-pill { padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+    .status-pill.ok { background: rgba(16,185,129,.18); color: #6ee7b7; }
+    .status-pill.err { background: rgba(239,68,68,.2); color: #fca5a5; }
+    .og-card {
+      max-width: 520px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface-2);
+    }
+    .og-img-wrap { width: 100%; height: 220px; background: #070b13; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .og-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .og-img-missing { color: var(--muted); font-size: 13px; padding: 16px; text-align: center; }
+    .og-body { padding: 14px 16px; }
+    .og-domain { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+    .og-title { font-size: 16px; font-weight: 700; margin: 4px 0; }
+    .og-desc { font-size: 13px; color: #cbd5e1; }
+    .disclosure {
+      font-size: 13px; color: var(--muted); background: rgba(255,255,255,.03);
+      border: 1px dashed var(--border); border-radius: 10px; padding: 14px 16px;
+    }
+    .empty-state { text-align: center; padding: 28px; color: #6ee7b7; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand"><span class="brand-dot"></span> ShipCheck Launch-Readiness Report</div>
+      <div class="timestamp">Generated 2026-12-04T11:10:51.854Z • v1.0.0</div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <div class="target-label">Audited Target</div>
+        <div class="target-url">https://example.com/</div>
+        <span class="verdict-pill verdict-warn">NEEDS FIXES</span>
+      </div>
+      <div class="score-box">
+        <div class="score-num">34</div>
+        <div class="score-sub">Launch Score / 100</div>
+      </div>
+    </section>
+
+    <section class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Blockers</div><div class="stat-val c-blocker">0</div></div>
+      <div class="stat-card"><div class="stat-label">High Priority</div><div class="stat-val c-high">5</div></div>
+      <div class="stat-card"><div class="stat-label">Medium</div><div class="stat-val c-medium">4</div></div>
+      <div class="stat-card"><div class="stat-label">Info</div><div class="stat-val c-info">0</div></div>
+      <div class="stat-card"><div class="stat-label">Est. Fix Time</div><div class="stat-val">32m</div></div>
+    </section>
+
+    <section class="panel">
+      <h2>Prioritized Findings &amp; Copy-Paste Fixes (9)</h2>
+      <div class="filters">
+        <button class="filter-btn active" data-filter="ALL">All (9)</button>
+        <button class="filter-btn" data-filter="BLOCKER">Blockers (0)</button>
+        <button class="filter-btn" data-filter="HIGH">High (5)</button>
+        <button class="filter-btn" data-filter="MEDIUM">Medium (4)</button>
+        <button class="filter-btn" data-filter="INFO">Info (0)</button>
+      </div>
+      <div id="findings-list">
+        
+      <article class="finding-card" data-severity="HIGH" data-category="Security Headers">
+        <div class="finding-header">
+          <div class="finding-badges">
+            <span class="badge sev-high">HIGH</span>
+            <span class="badge cat-badge">Security Headers</span>
+            <span class="finding-id">SC-003</span>
+          </div>
+          <div class="finding-meta">
+            <span>Est. fix: <strong>5 min</strong></span>
+            <span>Confidence: <strong>High</strong></span>
+          </div>
+        </div>
+        <h3 class="finding-title">HTTP does not cleanly redirect to HTTPS</h3>
+        <div class="finding-url">Page: <code>http://example.com/</code></div>
+
+        <div class="finding-grid">
+          <div class="finding-block">
+            <div class="block-label">Detected Evidence</div>
+            <pre class="code-box evidence-box"><code>HEAD http://example.com/ returned HTTP 200 (no HTTPS Location header)</code></pre>
+          </div>
+          <div class="finding-block">
+            <div class="block-label">Business / Launch Impact</div>
+            <p class="impact-text">Visitors typing your bare domain may land on an insecure HTTP connection or trigger browser warnings.</p>
+            <div class="block-label" style="margin-top: 12px;">Verification Step</div>
+            <p class="verify-text">Run: curl -I http://example.com/ and verify 301/308 redirect to https://example.com/</p>
+          </div>
+        </div>
+
+        <div class="fix-section">
+          <div class="fix-header">
+            <span class="block-label">Ready-to-Paste Fix (nginx)</span>
+            <button class="copy-btn" type="button" data-copy-target="fix-0">Copy Fix</button>
+          </div>
+          <pre class="code-box fix-box"><code id="fix-0"># Example Nginx / CDN rule: force 301 redirect to HTTPS
+server {
+  listen 80;
+  server_name example.com;
+  return 301 https://$host$request_uri;
+}</code></pre>
+        </div>
+      </article>
+
+      <article class="finding-card" data-severity="HIGH" data-category="Indexing &amp; Crawlability">
+        <div class="finding-header">
+          <div class="finding-badges">
+            <span class="badge sev-high">HIGH</span>
+            <span class="badge cat-badge">Indexing &amp; Crawlability</span>
+            <span class="finding-id">SC-004</span>
+          </div>
+          <div class="finding-meta">
+            <span>Est. fix: <strong>2 min</strong></span>
+            <span>Confidence: <strong>High</strong></span>
+          </div>
+        </div>
+        <h3 class="finding-title">Missing canonical URL tag</h3>
+        <div class="finding-url">Page: <code>https://example.com/</code></div>
+
+        <div class="finding-grid">
+          <div class="finding-block">
+            <div class="block-label">Detected Evidence</div>
+            <pre class="code-box evidence-box"><code>No &lt;link rel=&quot;canonical&quot;&gt; found in &lt;head&gt; of https://example.com/.</code></pre>
+          </div>
+          <div class="finding-block">
+            <div class="block-label">Business / Launch Impact</div>
+            <p class="impact-text">URL variants (with ?utm_source=, trailing slashes, or www/non-www) can split SEO authority during a launch.</p>
+            <div class="block-label" style="margin-top: 12px;">Verification Step</div>
+            <p class="verify-text">View source on https://example.com/ and confirm &lt;link rel=&quot;canonical&quot; href=&quot;https://example.com/&quot;&gt; is in &lt;head&gt;.</p>
+          </div>
+        </div>
+
+        <div class="fix-section">
+          <div class="fix-header">
+            <span class="block-label">Ready-to-Paste Fix (html)</span>
+            <button class="copy-btn" type="button" data-copy-target="fix-1">Copy Fix</button>
+          </div>
+          <pre class="code-box fix-box"><code id="fix-1">&lt;link rel=&quot;canonical&quot; href=&quot;https://example.com/&quot;&gt;</code></pre>
+        </div>
+      </article>
+
+      <article class="finding-card" data-severity="HIGH" data-category="SEO &amp; Launch Metadata">
+        <div class="finding-header">
+          <div class="finding-badges">
+            <span class="badge sev-high">HIGH</span>
+            <span class="badge cat-badge">SEO &amp; Launch Metadata</span>
+            <span class="finding-id">SC-006</span>
+          </div>
+          <div class="finding-meta">
+            <span>Est. fix: <strong>3 min</strong></span>
+            <span>Confidence: <strong>High</strong></span>
+          </div>
+        </div>
+        <h3 class="finding-title">Missing &lt;meta name=&quot;description&quot;&gt;</h3>
+        <div class="finding-url">Page: <code>https://example.com/</code></div>
+
+        <div class="finding-grid">
+          <div class="finding-block">
+            <div class="block-label">Detected Evidence</div>
+            <pre class="code-box evidence-box"><code>No &lt;meta name=&quot;description&quot;&gt; tag found on https://example.com/.</code></pre>
+          </div>
+          <div class="finding-block">
+            <div class="block-label">Business / Launch Impact</div>
+            <p class="impact-text">Google will pull arbitrary page text as your search snippet, reducing click-through rate.</p>
+            <div class="block-label" style="margin-top: 12px;">Verification Step</div>
+            <p class="verify-text">Confirm &lt;meta name=&quot;description&quot;&gt; is present in &lt;head&gt;.</p>
+          </div>
+        </div>
+
+        <div class="fix-section">
+          <div class="fix-header">
+            <span class="block-label">Ready-to-Paste Fix (html)</span>
+            <button class="copy-btn" type="button" data-copy-target="fix-2">Copy Fix</button>
+          </div>
+          <pre class="code-box fix-box"><code id="fix-2">&lt;meta name=&quot;description&quot; content=&quot;Concise 120–155 character summary of what your product does and who it is for.&quot;&gt;</code></pre>
+        </div>
+      </article>
+
+      <article class="finding-card" data-severity="HIGH" data-category="Social &amp; Launch Previews">
+        <div class="finding-header">
+          <div class="finding-badges">
+            <span class="badge sev-high">HIGH</span>
+            <span class="badge cat-badge">Social &amp; Launch Previews</span>
+            <span class="finding-id">SC-007</span>
+          </div>
+          <div class="finding-meta">
+            <span>Est. fix: <strong>5 min</strong></span>
+            <span>Confidence: <strong>High</strong></span>
+          </div>
+        </div>
+        <h3 class="finding-title">Incomplete OpenGraph / Twitter Card tags (og:title, og:description, og:image, twitter:card)</h3>
+        <div class="finding-url">Page: <code>https://example.com/</code></div>
+
+        <div class="finding-grid">
+          <div class="finding-block">
+            <div class="block-label">Detected Evidence</div>
+            <pre class="code-box evidence-box"><code>Missing tags: og:title, og:description, og:image, twitter:card</code></pre>
+          </div>
+          <div class="finding-block">
+            <div class="block-label">Business / Launch Impact</div>
+            <p class="impact-text">When shared on X, LinkedIn, Slack, Discord, or Reddit, your launch link will render as a plain text URL instead of a rich visual card — sharply lowering CTR.</p>
+            <div class="block-label" style="margin-top: 12px;">Verification Step</div>
+            <p class="verify-text">Test your URL in opengraph.xyz or X/LinkedIn post composer to confirm the 1200x630 preview card renders.</p>
+          </div>
+        </div>
+
+        <div class="fix-section">
+          <div class="fix-header">
+            <span class="block-label">Ready-to-Paste Fix (html)</span>
+            <button class="copy-btn" type="button" data-copy-target="fix-3">Copy Fix</button>
+          </div>
+          <pre class="code-box fix-box"><code id="fix-3">&lt;meta property=&quot;og:type&quot; content=&quot;website&quot;&gt;
+&lt;meta property=&quot;og:url&quot; content=&quot;https://example.com/&quot;&gt;
+&lt;meta property=&quot;og:title&quot; content=&quot;Example Domain&quot;&gt;
+&lt;meta property=&quot;og:description&quot; content=&quot;Your 1-sentence value proposition.&quot;&gt;
+&lt;meta property=&quot;og:image&quot; content=&quot;https://example.com/og-image.png&quot;&gt;
+&lt;meta name=&quot;twitter:card&quot; content=&quot;summary_large_image&quot;&gt;
+&lt;meta name=&quot;twitter:title&quot; content=&quot;Example Domain&quot;&gt;
+&lt;meta name=&quot;twitter:description&quot; content=&quot;Your 1-sentence value proposition.&quot;&gt;
+&lt;meta name=&quot;twitter:image&quot; content=&quot;https://example.com/og-image.png&quot;&gt;</code></pre>
+        </div>
+      </article>
+
+      <article class="finding-card" data-severity="HIGH" data-category="Security Headers">
+        <div class="finding-header">
+          <div class="finding-badges">
+            <span class="badge sev-high">HIGH</span>
+            <span class="badge cat-badge">Security Headers</span>
+            <span class="finding-id">SC-008</span>
+          </div>
+          <div class="finding-meta">
+            <span>Est. fix: <strong>5 min</strong></span>
+            <span>Confidence: <strong>High</strong></span>
+          </div>
+        </div>
+        <h3 class="finding-title">Missing baseline HTTP security headers (4)</h3>
+        <div class="finding-url">Page: <code>https://example.com/</code></div>
+
+        <div class="finding-grid">
+          <div class="finding-block">
+            <div class="block-label">Detected Evidence</div>
+            <pre class="code-box evidence-box"><code>Missing headers on https://example.com/:
+- Strict-Transport-Security
+- X-Content-Type-Options
+- X-Frame-Options (or CSP frame-ancestors)
+- Referrer-Policy</code></pre>
+          </div>
+          <div class="finding-block">
+            <div class="block-label">Business / Launch Impact</div>
+            <p class="impact-text">Baseline browser protections against clickjacking, MIME-sniffing, and protocol downgrade are not enabled. (Note: header checks are not a full security audit.)</p>
+            <div class="block-label" style="margin-top: 12px;">Verification Step</div>
+            <p class="verify-text">Run: curl -I https://example.com/ and confirm all four headers are returned.</p>
+          </div>
+        </div>
+
+        <div class="fix-section">
+          <div class="fix-header">
+            <span class="block-label">Ready-to-Paste Fix (json)</span>
+            <button class="copy-btn" type="button" data-copy-target="fix-4">Copy Fix</button>
+          </div>
+          <pre class="code-box fix-box"><code id="fix-4">// Example vercel.json (or configure equivalent headers in Netlify / Cloudflare / Nginx)
+{
+  &quot;headers&quot;: [
+    {
+      &quot;source&quot;: &quot;/(.*)&quot;,
+      &quot;headers&quot;: [
+        { &quot;key&quot;: &quot;Strict-Transport-Security&quot;, &quot;value&quot;: &quot;max-age=63072000; includeSubDomains; preload&quot; },
+        { &quot;key&quot;: &quot;X-Content-Type-Options&quot;, &quot;value&quot;: &quot;nosniff&quot; },
+        { &quot;key&quot;: &quot;X-Frame-Options&quot;, &quot;value&quot;: &quot;SAMEORIGIN&quot; },
+        { &quot;key&quot;: &quot;Referrer-Policy&quot;, &quot;value&quot;: &quot;strict-origin-when-cross-origin&quot; }
+      ]
+    }
+  ]
+}</code></pre>
+        </div>
+      </article>
+
+      <article class="finding-card" data-severity="MEDIUM" data-category="Indexing &amp; Crawlability">
+        <div class="finding-header">
+          <div class="finding-badges">
+            <span class="badge sev-medium">MEDIUM</span>
+            <span class="badge cat-badge">Indexing &amp; Crawlability</span>
+            <span class="finding-id">SC-001</span>
+          </div>
+          <div class="finding-meta">
+            <span>Est. fix: <strong>2 min</strong></span>
+            <span>Confidence: <strong>High</strong></span>
+          </div>
+        </div>
+        <h3 class="finding-title">Missing or inaccessible /robots.txt</h3>
+        <div class="finding-url">Page: <code>https://example.com/robots.txt</code></div>
+
+        <div class="finding-grid">
+          <div class="finding-block">
+            <div class="block-label">Detected Evidence</div>
+            <pre class="code-box evidence-box"><code>GET https://example.com/robots.txt returned HTTP 404</code></pre>
+          </div>
+          <div class="finding-block">
+            <div class="block-label">Business / Launch Impact</div>
+            <p class="impact-text">Search engines have no explicit crawl instructions or sitemap pointer at launch.</p>
+            <div class="block-label" style="margin-top: 12px;">Verification Step</div>
+            <p class="verify-text">Run: curl -I https://example.com/robots.txt and confirm HTTP 200 with &quot;Allow: /&quot;.</p>
+          </div>
+        </div>
+
+        <div class="fix-section">
+          <div class="fix-header">
+            <span class="block-label">Ready-to-Paste Fix (text)</span>
+            <button class="copy-btn" type="button" data-copy-target="fix-5">Copy Fix</button>
+          </div>
+          <pre class="code-box fix-box"><code id="fix-5"># Save as public/robots.txt
+User-agent: *
+Allow: /
+
+Sitemap: https://example.com/sitemap.xml</code></pre>
+        </div>
+      </article>
+
+      <article class="finding-card" data-severity="MEDIUM" data-category="Indexing &amp; Crawlability">
+        <div class="finding-header">
+          <div class="finding-badges">
+            <span class="badge sev-medium">MEDIUM</span>
+            <span class="badge cat-badge">Indexing &amp; Crawlability</span>
+            <span class="finding-id">SC-002</span>
+          </div>
+          <div class="finding-meta">
+            <span>Est. fix: <strong>5 min</strong></span>
+            <span>Confidence: <strong>High</strong></span>
+          </div>
+        </div>
+        <h3 class="finding-title">Missing or inaccessible sitemap.xml</h3>
+        <div class="finding-url">Page: <code>https://example.com/sitemap.xml</code></div>
+
+        <div class="finding-grid">
+          <div class="finding-block">
+            <div class="block-label">Detected Evidence</div>
+            <pre class="code-box evidence-box"><code>GET https://example.com/sitemap.xml returned HTTP 404</code></pre>
+          </div>
+          <div class="finding-block">
+            <div class="block-label">Business / Launch Impact</div>
+            <p class="impact-text">New launch pages take longer for Google/Bing to discover and index.</p>
+            <div class="block-label" style="margin-top: 12px;">Verification Step</div>
+            <p class="verify-text">Open https://example.com/sitemap.xml and verify HTTP 200 with valid XML.</p>
+          </div>
+        </div>
+
+        <div class="fix-section">
+          <div class="fix-header">
+            <span class="block-label">Ready-to-Paste Fix (xml)</span>
+            <button class="copy-btn" type="button" data-copy-target="fix-6">Copy Fix</button>
+          </div>
+          <pre class="code-box fix-box"><code id="fix-6">&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;urlset xmlns=&quot;http://www.sitemaps.org/schemas/sitemap/0.9&quot;&gt;
+  &lt;url&gt;
+    &lt;loc&gt;https://example.com/&lt;/loc&gt;
+    &lt;lastmod&gt;2026-12-04&lt;/lastmod&gt;
+  &lt;/url&gt;
+&lt;/urlset&gt;</code></pre>
+        </div>
+      </article>
+
+      <article class="finding-card" data-severity="MEDIUM" data-category="SEO &amp; Launch Metadata">
+        <div class="finding-header">
+          <div class="finding-badges">
+            <span class="badge sev-medium">MEDIUM</span>
+            <span class="badge cat-badge">SEO &amp; Launch Metadata</span>
+            <span class="finding-id">SC-005</span>
+          </div>
+          <div class="finding-meta">
+            <span>Est. fix: <strong>3 min</strong></span>
+            <span>Confidence: <strong>High</strong></span>
+          </div>
+        </div>
+        <h3 class="finding-title">Title length suboptimal (14 chars)</h3>
+        <div class="finding-url">Page: <code>https://example.com/</code></div>
+
+        <div class="finding-grid">
+          <div class="finding-block">
+            <div class="block-label">Detected Evidence</div>
+            <pre class="code-box evidence-box"><code>&lt;title&gt;Example Domain&lt;/title&gt; (14 characters; recommended 30–60)</code></pre>
+          </div>
+          <div class="finding-block">
+            <div class="block-label">Business / Launch Impact</div>
+            <p class="impact-text">Very short titles miss key search intent and context in browser tabs.</p>
+            <div class="block-label" style="margin-top: 12px;">Verification Step</div>
+            <p class="verify-text">Verify title length is between 30 and 60 characters.</p>
+          </div>
+        </div>
+
+        <div class="fix-section">
+          <div class="fix-header">
+            <span class="block-label">Ready-to-Paste Fix (html)</span>
+            <button class="copy-btn" type="button" data-copy-target="fix-7">Copy Fix</button>
+          </div>
+          <pre class="code-box fix-box"><code id="fix-7">&lt;!-- Aim for 30–60 characters: Product + Core Benefit --&gt;
+&lt;title&gt;Example Domain&lt;/title&gt;</code></pre>
+        </div>
+      </article>
+
+      <article class="finding-card" data-severity="MEDIUM" data-category="Static Accessibility">
+        <div class="finding-header">
+          <div class="finding-badges">
+            <span class="badge sev-medium">MEDIUM</span>
+            <span class="badge cat-badge">Static Accessibility</span>
+            <span class="finding-id">SC-009</span>
+          </div>
+          <div class="finding-meta">
+            <span>Est. fix: <strong>2 min</strong></span>
+            <span>Confidence: <strong>High</strong></span>
+          </div>
+        </div>
+        <h3 class="finding-title">No &lt;h1&gt; heading found on page</h3>
+        <div class="finding-url">Page: <code>https://example.com/</code></div>
+
+        <div class="finding-grid">
+          <div class="finding-block">
+            <div class="block-label">Detected Evidence</div>
+            <pre class="code-box evidence-box"><code>0 &lt;h1&gt; elements found in static HTML of https://example.com/.</code></pre>
+          </div>
+          <div class="finding-block">
+            <div class="block-label">Business / Launch Impact</div>
+            <p class="impact-text">Weakens primary page hierarchy for both search engines and screen-reader users.</p>
+            <div class="block-label" style="margin-top: 12px;">Verification Step</div>
+            <p class="verify-text">Confirm exactly one visible &lt;h1&gt; headline exists on the page.</p>
+          </div>
+        </div>
+
+        <div class="fix-section">
+          <div class="fix-header">
+            <span class="block-label">Ready-to-Paste Fix (html)</span>
+            <button class="copy-btn" type="button" data-copy-target="fix-8">Copy Fix</button>
+          </div>
+          <pre class="code-box fix-box"><code id="fix-8">&lt;h1&gt;Your Primary Launch Headline&lt;/h1&gt;</code></pre>
+        </div>
+      </article>
+      </div>
+    </section>
+
+    <section class="panel">
+        <h2>Social Share Preview (OpenGraph / X Card)</h2>
+        <div class="og-card">
+          <div class="og-img-wrap"><div class="og-img-missing">No og:image configured — link will render without a hero card</div></div>
+          <div class="og-body">
+            <div class="og-domain">example.com</div>
+            <div class="og-title">Example Domain</div>
+            <div class="og-desc">(No description set)</div>
+          </div>
+        </div>
+      </section>
+
+    <section class="panel">
+      <h2>Audited Pages (1)</h2>
+      <table>
+        <thead><tr><th>URL</th><th>HTTP Status</th><th>Response Time</th><th>HTML Size</th></tr></thead>
+        <tbody><tr>
+      <td><code>https://example.com/</code></td>
+      <td><span class="status-pill ok">200</span></td>
+      <td>30 ms</td>
+      <td>1 KB</td>
+    </tr></tbody>
+      </table>
+    </section>
+
+    <section class="disclosure">
+      <strong>Scope &amp; Methodology Disclosure:</strong> ShipCheck performs static HTTP and HTML launch-readiness checks with bounded link verification. It does not execute client-side JavaScript (SPA hydration), perform full WCAG accessibility audits, or substitute for a penetration test / security audit.
+    </section>
+  </div>
+
+  <script>
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const filter = btn.getAttribute('data-filter');
+        document.querySelectorAll('.finding-card').forEach((card) => {
+          const sev = card.getAttribute('data-severity');
+          card.classList.toggle('hidden', filter !== 'ALL' && sev !== filter);
+        });
+      });
+    });
+
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const targetId = btn.getAttribute('data-copy-target');
+        const el = document.getElementById(targetId);
+        if (!el) return;
+        try {
+          await navigator.clipboard.writeText(el.textContent || '');
+          const orig = btn.textContent;
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = orig; }, 1400);
+        } catch {
+          btn.textContent = 'Select & Copy';
+        }
+      });
+    });
+  </script>
+</body>
+</html>
